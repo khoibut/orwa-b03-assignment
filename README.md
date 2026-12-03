@@ -1,5 +1,7 @@
 # Bài thực hành trực tuyến B03 (ORWA)
 
+![Tests](https://github.com/khoibut/orwa-b03-assignment/actions/workflows/test.yml/badge.svg)
+
 ## 1. Cấu trúc bài nộp
 
 - `orders.csv` - Dữ liệu đơn hàng đầu vào (50 dòng dữ liệu)
@@ -157,6 +159,11 @@ OK
 - `process_orders.py` đọc file bằng `utf-8-sig` (xử lý an toàn UTF-8 BOM nếu file xuất từ Excel) và nhận tùy chọn đường dẫn file CSV qua tham số dòng lệnh.
 - `v1.py` và `v2.py` được giữ độc lập hoàn toàn (không import module dùng chung) để đảm bảo chạy ổn định nếu hệ thống chấm chỉ copy từng file riêng lẻ.
 
+### Giới hạn
+- `process_orders.py` dùng tỷ giá cố định `1 USD = 24,300 VND` và khử trùng lặp trên file CSV; ở hệ thống thực tế cần bảng tỷ giá theo ngày đặt hàng và ràng buộc unique ở tầng database.
+- `v1.py` và `v2.py` đọc toàn bộ mảng JSON vào RAM (`json.load`); nếu xử lý batch nhiều GB cần chuyển sang đọc luồng (NDJSON / streaming parser).
+- Theo đặc tả, `id` được giả định là duy nhất trong một batch; JSON sai cú pháp hoặc không phải mảng ở root sẽ báo lỗi parse thay vì trả `INVALID_INPUT` theo từng phần tử.
+
 ### Sử dụng AI và kiểm tra
-- Dùng AI hỗ trợ dựng khung code Python, sinh thêm ca kiểm thử biên và viết nháp tài liệu dựa trên `DE_BAI.md`.
-- Tự đối chiếu lại toàn bộ rule (thứ tự ưu tiên lọc dòng, từng mốc ngưỡng giảm giá/free-ship, `bool` vs `int`, tương đương `v1`/`v2`), chạy lại trên `orders.csv`, `sample_v1.json`, `sample_v2.json` và xác nhận `11/11` test (gồm 500 ca fuzz ngẫu nhiên đối chiếu `Decimal`) trong `test_b03.py` đều đạt.
+- Dùng AI hỗ trợ dựng khung code Python, sinh thêm ca kiểm thử biên và rà soát tài liệu dựa trên yêu cầu đề bài.
+- Chủ động kiểm chứng các bẫy AI dễ bỏ sót (`bool` kế thừa `int` trong Python, dòng `40` `O012` phải gắn `DUPLICATE` trước `MISSING_AMOUNT`, `utf-8-sig` cho file có BOM), phát hiện và sửa lỗi tính nhẩm ở ca biên `subtotal=460,001` khi viết test, đồng thời đối chiếu 500 ca fuzz ngẫu nhiên bằng `Decimal` độc lập cùng cầu nối doanh thu từng đồng (`21,770,146` -> `9,738,900` VND).
