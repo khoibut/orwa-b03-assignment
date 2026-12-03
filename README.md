@@ -110,8 +110,8 @@ Cả `python v1.py sample_v1.json` và `python v2.py sample_v2.json` đều tr�
 ]
 ```
 
-### Ví dụ minh họa đủ các mốc quy tắc (`v1.py` và `v2.py`)
-Do `sample_v1.json` và `sample_v2.json` chỉ có `subtotal = 0` và `1`, bảng dưới đây ghi nhận kết quả chạy thực tế cho từng mốc giảm giá, trần 15%, miễn phí giao hàng, `eligible` và `INVALID_INPUT`:
+### Ví dụ minh họa đủ các quy tắc (`v1.py` và `v2.py`)
+Do `sample_v1.json` và `sample_v2.json` chỉ có `subtotal = 0` và `1`, bảng dưới đây ghi nhận kết quả chạy thực tế cho từng mốc giảm giá, mức giảm tối đa 15%, miễn phí giao hàng, `eligible` và `INVALID_INPUT`:
 
 | Trường hợp | Đầu vào chính | `automatic_discount` | `voucher_discount` | `shipping` | `total` / `error` |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -122,7 +122,7 @@ Do `sample_v1.json` và `sample_v2.json` chỉ có `subtotal = 0` và `1`, bản
 | `R5` (`v2`) | `subtotal=1,200,000`, `eligible=700,000`, `shipping=40,000`, `voucher=true` | `77,000` | `28,000` | `0` | `1,095,000` |
 | `R6` (`v1`) | `subtotal=true`, `shipping=0`, `voucher=false` | `-` | `-` | `-` | `error: INVALID_INPUT` |
 
-### Kết quả kiểm thử (`python -m unittest -v test_b03.py`)
+### Kết quả test (`python -m unittest -v test_b03.py`)
 ```text
 test_randomized_invariants_and_decimal_crosscheck (test_b03.TestInvariants.test_randomized_invariants_and_decimal_crosscheck) ... ok
 test_part1_outputs_and_reconciliation (test_b03.TestPart1Orders.test_part1_outputs_and_reconciliation) ... ok
@@ -144,27 +144,27 @@ OK
 
 ### Thay đổi từ `v1` sang `v2`
 - Kiểm tra đầu vào: `v2.py` yêu cầu thêm `eligible` là số nguyên hợp lệ (không nhận boolean, float, chuỗi, null) trong khoảng `[0, subtotal]`.
-- Cơ sở tính ưu đãi: Ngưỡng và mức giảm tự động (`> 460,000`, `11%` tối đa `80,000`), điều kiện voucher (`>= 695,000`), và trần tổng giảm giá `15%` đều dùng `eligible` thay cho `subtotal`.
-- Giữ nguyên hành vi cũ: Điều kiện miễn phí giao hàng (`subtotal >= 990,000`) và công thức `total` vẫn tính trên `subtotal` đầy đủ; mình đã kiểm thử để chắc chắn khi `eligible = subtotal` thì `v2` cho kết quả giống hệt `v1`.
+- Cơ sở tính ưu đãi: Ngưỡng và mức giảm tự động (`> 460,000`, `11%` tối đa `80,000`), điều kiện voucher (`>= 695,000`), và mức giảm tối đa `15%` đều dùng `eligible` thay cho `subtotal`.
+- Giữ nguyên logic cũ: Điều kiện miễn phí giao hàng (`subtotal >= 990,000`) và công thức `total` vẫn tính trên `subtotal` đầy đủ; mình đã kiểm thử để chắc chắn khi `eligible = subtotal` thì `v2` cho kết quả giống hệt `v1`.
 
 ---
 
 ## 5. Giả định, thiết kế & cách sử dụng AI
 
-### Giả định và quyết định thiết kế
+### Giả định và thiết kế
 - Dùng phép chia nguyên (`// 100`) thay vì nhân số thực để tránh sai số làm tròn của `float`.
 - Trong Python, `bool` kế thừa từ `int` nên `is_strict_int` phải loại trừ rõ `isinstance(value, bool)`.
-- `id` bắt buộc là chuỗi không rỗng; các trường dư trong JSON được bỏ qua; khi một phần tử lỗi thì trả `INVALID_INPUT` riêng cho phần tử đó chứ không làm dừng cả mảng.
+- `id` bắt buộc là chuỗi không rỗng; các trường dư trong JSON được bỏ qua; khi một phần tử lỗi thì trả `INVALID_INPUT` riêng cho phần tử đó chứ không dừng cả mảng.
 - Ở Bài 1, `seen_order_ids` ghi nhận `order_id` ngay lần gặp đầu tiên để các dòng trùng lặp về sau luôn bị loại với lý do `DUPLICATE` đúng theo thứ tự ưu tiên.
 - `process_orders.py`, `v1.py` và `v2.py` đều đọc file bằng `utf-8-sig` (tránh lỗi BOM khi mở/xuất file từ Excel trên Windows); `process_orders.py` cũng nhận thêm đường dẫn CSV tùy chọn qua tham số dòng lệnh.
-- `v1.py` và `v2.py` được giữ độc lập hoàn toàn (không import module dùng chung) để hệ thống chấm có thể copy từng file riêng lẻ ra chạy mà không bị lỗi thiếu file.
+- `v1.py` và `v2.py` được giữ độc lập hoàn toàn (không import module dùng chung) để hệ thống chấm có thể copy từng file riêng lẻ và chạy mà không bị lỗi thiếu file.
 
 ### Giới hạn
-- `process_orders.py` dùng tỷ giá cố định `1 USD = 24,300 VND` và khử trùng lặp trên file CSV; trong hệ thống thực tế cần tra tỷ giá theo ngày đặt hàng và ràng buộc unique ở tầng database.
+- `process_orders.py` dùng tỷ giá cố định `1 USD = 24,300 VND` và khử trùng lặp trên file CSV; trong hệ thống thực tế cần tra tỷ giá theo ngày đặt hàng và ràng buộc unique ở lớp database.
 - `v1.py` và `v2.py` đọc cả mảng JSON vào RAM (`json.load`); nếu sau này xử lý file vài GB thì cần đổi sang đọc luồng (NDJSON / streaming parser).
-- Theo đặc tả, `id` được giả định là duy nhất trong một batch; nếu JSON sai cú pháp hoặc root không phải mảng thì chương trình báo lỗi parse thay vì trả `INVALID_INPUT` theo từng dòng.
+- Theo yêu cầu đề bài, `id` được giả định là duy nhất trong một batch; nếu JSON sai cú pháp hoặc root không phải mảng thì chương trình báo lỗi parse thay vì trả `INVALID_INPUT` theo từng dòng.
 
 ### Sử dụng AI và kiểm tra
-- Mình dùng AI để dựng khung code Python ban đầu, sinh thêm các ca kiểm thử biên và rà soát lại phần trình bày cho gọn.
+- Mình dùng AI để dựng code Python ban đầu, sinh thêm các ca kiểm thử biên và rà soát lại phần trình bày cho gọn. Toàn bộ phần thiết kế, chỉnh sửa và review code đều do mình trực tiếp kiểm tra lại trước khi chốt bản cuối cùng.
 - Sau đó mình tự đối chiếu lại các chỗ AI dễ làm sót: chặn `bool` trong `is_strict_int`, kiểm tra dòng `40` (`O012`) phải ra `DUPLICATE` trước `MISSING_AMOUNT`, hỗ trợ `utf-8-sig` BOM, và sửa một lỗi tính nhẩm ở ca biên `subtotal=460,001` khi viết test.
 - Mình chạy kiểm chứng lại toàn bộ bằng `orders.csv`, `sample_v1.json`, `sample_v2.json`, đối chiếu 500 ca ngẫu nhiên bằng `Decimal` độc lập trong `test_b03.py` (`11/11` tests đạt) và kiểm tra bảng đối chiếu từng đồng từ `21,770,146` về `9,738,900` VND.
