@@ -12,7 +12,6 @@ USD_TO_VND = 24_300
 SUPPORTED_CURRENCIES = {"VND", "USD"}
 
 def parse_strict_int(raw: str | None) -> int | None:
-    # Parse a base-10 integer string strictly, returning None if invalid or empty.
     if raw is None:
         return None
     text = raw.strip()
@@ -30,7 +29,6 @@ def process_orders(
     excluded_path: Path,
     summary_path: Path,
 ) -> dict:
-    # Process orders.csv into clean.csv, excluded.csv, and summary.json.
     seen_order_ids: set[str] = set()
     clean_rows: list[tuple[str, str, int]] = []
     excluded_rows: list[tuple[int, str, str]] = []
@@ -45,29 +43,26 @@ def process_orders(
             amount_raw = row.get("amount")
             currency = (row.get("currency") or "").strip()
 
-            # 1. Duplicate check (highest priority)
+            # Exclusion priority: DUPLICATE > STATUS > MISSING_AMOUNT > NEGATIVE_AMOUNT > CURRENCY
             if order_id in seen_order_ids:
                 excluded_rows.append((row_num, order_id, "DUPLICATE"))
                 continue
             seen_order_ids.add(order_id)
 
-            # 2. Status check
             if status != "COMPLETED":
                 excluded_rows.append((row_num, order_id, "STATUS"))
                 continue
 
-            # 3. Missing / invalid integer amount check
             amount = parse_strict_int(amount_raw)
             if amount is None:
                 excluded_rows.append((row_num, order_id, "MISSING_AMOUNT"))
                 continue
 
-            # 4. Negative amount check (0 is valid)
+            # 0 VND is valid; only negative amounts are excluded
             if amount < 0:
                 excluded_rows.append((row_num, order_id, "NEGATIVE_AMOUNT"))
                 continue
 
-            # 5. Currency check
             if currency not in SUPPORTED_CURRENCIES:
                 excluded_rows.append((row_num, order_id, "CURRENCY"))
                 continue

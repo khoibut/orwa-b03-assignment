@@ -21,7 +21,6 @@ BASE_DIR = Path(__file__).resolve().parent
 
 
 def run_cli(script_name: str, payload: list, use_file: bool = False) -> list:
-    # Run v1.py or v2.py via file argument or stdin and parse JSON output.
     script_path = BASE_DIR / script_name
     if use_file:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -86,7 +85,7 @@ class TestPart1Orders(unittest.TestCase):
         )
 
     def test_process_orders_direct_and_priority_rules(self) -> None:
-        # 1. Running process_orders on orders.csv must reproduce clean.csv, excluded.csv, summary.json identically.
+        # Reproduce exact disk outputs from orders.csv in a clean temp directory
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
             summary = process_orders.process_orders(
@@ -100,7 +99,7 @@ class TestPart1Orders(unittest.TestCase):
             self.assertEqual((tmp / "excluded.csv").read_bytes(), (BASE_DIR / "excluded.csv").read_bytes())
             self.assertEqual((tmp / "summary.json").read_bytes(), (BASE_DIR / "summary.json").read_bytes())
 
-            # 2. Synthetic CSV verifying every adjacent priority pair and customer omission.
+            # Synthetic CSV verifying adjacent exclusion priorities and omission of 0-valid customers
             synth_csv = tmp / "synth.csv"
             synth_csv.write_text(
                 "\n".join(
@@ -143,7 +142,7 @@ class TestPart1Orders(unittest.TestCase):
                 ],
             )
 
-            # 3. UTF-8 BOM CSV exported from Excel must parse order_id cleanly.
+            # Excel-exported UTF-8 BOM CSV must parse the order_id header cleanly
             bom_csv = tmp / "bom.csv"
             bom_csv.write_bytes(b"\xef\xbb\xbforder_id,customer_id,status,amount,currency\nB1,C1,COMPLETED,1000,VND\n")
             bom_summary = process_orders.process_orders(

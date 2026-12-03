@@ -15,17 +15,15 @@ VOUCHER_CAP = 74_000
 
 
 def is_strict_int(value: Any) -> bool:
-    # Return True only for int values, explicitly excluding bool.
+    # bool subclasses int in Python, so reject it explicitly
     return isinstance(value, int) and not isinstance(value, bool)
 
 
 def is_strict_bool(value: Any) -> bool:
-    # Return True only for bool values.
     return isinstance(value, bool)
 
 
 def solve(item: Any) -> dict[str, Any]:
-    # Compute checkout pricing for one order object under v2 rules.
     if not isinstance(item, dict):
         return {"id": None, "error": "INVALID_INPUT"}
 
@@ -53,7 +51,7 @@ def solve(item: Any) -> dict[str, Any]:
     ):
         return {"id": item_id, "error": "INVALID_INPUT"}
 
-    # Discount eligibility, percentages, and combined cap use `eligible`.
+    # Discounts and the 15% cap use eligible; free shipping and total still use subtotal
     automatic_discount = (
         min((eligible * 11) // 100, AUTO_CAP) if eligible > AUTO_THRESHOLD else 0
     )
@@ -64,7 +62,6 @@ def solve(item: Any) -> dict[str, Any]:
     else:
         voucher_discount = 0
 
-    # Free shipping and final total continue to use full `subtotal`.
     effective_shipping = 0 if subtotal >= FREE_SHIP_THRESHOLD else shipping
     total = subtotal - automatic_discount - voucher_discount + effective_shipping
     return {

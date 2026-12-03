@@ -66,17 +66,17 @@ Báo cáo nháp cộng thẳng cột `amount` của cả 50 dòng (`21,770,146` 
 ### Có xác định được lợi nhuận và cách phân bổ ngân sách không?
 Không. Doanh thu cao nhất không đồng nghĩa với lợi nhuận cao nhất hay hiệu quả ngân sách ưu đãi cao nhất:
 - Doanh thu gộp không phản ánh biên lợi nhuận hay chi phí vận hành/hoàn trả; ngay trong dữ liệu mẫu, `C02` dẫn đầu tổng doanh thu (`2,470,000` VND qua 4 đơn hợp lệ, AOV `617,500` VND) nhưng vẫn có đơn hủy và hoàn tiền, trong khi `C06` đạt `1,830,000` VND chỉ qua 2 đơn hợp lệ (AOV `915,000` VND).
-- Dồn 100% ngân sách ưu đãi vào khách hàng lớn nhất hiện tại dễ trợ cấp cho những đơn họ vốn sẽ tự mua, trong khi bỏ lỡ nhóm khách hàng có dư địa tăng trưởng.
+- Nếu dồn hết ngân sách ưu đãi cho khách mua nhiều nhất hiện tại, rất dễ trợ giá cho những đơn họ vốn đã tự đặt, trong khi bỏ lỡ nhóm khách hàng còn nhiều dư địa tăng trưởng.
 
 Dữ liệu cần bổ sung:
-- Giá vốn (COGS) / biên lợi nhuận theo sản phẩm hoặc đơn hàng
+- Giá vốn (COGS) hoặc biên lợi nhuận theo sản phẩm / đơn hàng
 - Chi phí giao hàng thực tế, phí thanh toán, chi phí khuyến mãi và chi phí hoàn/hủy đơn
 - Tần suất đặt hàng, vòng đời khách hàng (LTV) và mức tăng trưởng đơn hàng khi có ưu đãi (uplift / A/B test)
 
 ### Cách đối chiếu kết quả
 - Bảo toàn số dòng: `len(clean.csv) + len(excluded.csv) = 20 + 30 = 50` dòng dữ liệu.
-- Khớp tổng doanh thu và cầu nối chênh lệch: tổng `revenue_vnd` trong `clean.csv` bằng tổng `revenue_by_customer` trong `summary.json` và khớp đúng từng hạng mục loại trừ từ `21,770,146` về `9,738,900` VND.
-- Kiểm tra thủ công các ca biên: `O030` (dòng 3 giữ `0` VND, dòng 17 `DUPLICATE`), `O006` (dòng 7 = `558,900` VND, dòng 29 `DUPLICATE`), `O012` (dòng 27 `MISSING_AMOUNT`, dòng 40 `DUPLICATE`), `O018` (dòng 22 `NEGATIVE_AMOUNT`), `O024` (dòng 35 `CURRENCY`).
+- Khớp tổng doanh thu và bảng đối chiếu chênh lệch: tổng `revenue_vnd` trong `clean.csv` bằng tổng `revenue_by_customer` trong `summary.json` và khớp từng hạng mục loại trừ từ `21,770,146` về `9,738,900` VND.
+- Kiểm tra trực tiếp các ca biên: `O030` (dòng 3 giữ `0` VND, dòng 17 `DUPLICATE`), `O006` (dòng 7 = `558,900` VND, dòng 29 `DUPLICATE`), `O012` (dòng 27 `MISSING_AMOUNT`, dòng 40 `DUPLICATE`), `O018` (dòng 22 `NEGATIVE_AMOUNT`), `O024` (dòng 35 `CURRENCY`).
 
 ---
 
@@ -113,7 +113,7 @@ Cả `python v1.py sample_v1.json` và `python v2.py sample_v2.json` đều tr�
 ### Ví dụ minh họa đủ các mốc quy tắc (`v1.py` và `v2.py`)
 Do `sample_v1.json` và `sample_v2.json` chỉ có `subtotal = 0` và `1`, bảng dưới đây ghi nhận kết quả chạy thực tế cho từng mốc giảm giá, trần 15%, miễn phí giao hàng, `eligible` và `INVALID_INPUT`:
 
-| Case | Đầu vào chính | `automatic_discount` | `voucher_discount` | `shipping` | `total` / `error` |
+| Trường hợp | Đầu vào chính | `automatic_discount` | `voucher_discount` | `shipping` | `total` / `error` |
 | --- | --- | ---: | ---: | ---: | --- |
 | `R1` (`v1`) | `subtotal=500,000`, `shipping=30,000`, `voucher=false` | `55,000` | `0` | `30,000` | `475,000` |
 | `R2` (`v1`) | `subtotal=800,000`, `shipping=20,000`, `voucher=false` | `80,000` | `0` | `20,000` | `740,000` |
@@ -143,27 +143,28 @@ OK
 ```
 
 ### Thay đổi từ `v1` sang `v2`
-- Kiểm tra đầu vào: `v2.py` yêu cầu thêm `eligible` là số nguyên chặt chẽ trong `[0, subtotal]`.
+- Kiểm tra đầu vào: `v2.py` yêu cầu thêm `eligible` là số nguyên hợp lệ (không nhận boolean, float, chuỗi, null) trong khoảng `[0, subtotal]`.
 - Cơ sở tính ưu đãi: Ngưỡng và mức giảm tự động (`> 460,000`, `11%` tối đa `80,000`), điều kiện voucher (`>= 695,000`), và trần tổng giảm giá `15%` đều dùng `eligible` thay cho `subtotal`.
-- Giữ nguyên hành vi cũ: Điều kiện miễn phí giao hàng (`subtotal >= 990,000`) và công thức `total` vẫn dựa trên `subtotal` đầy đủ; đã kiểm thử `v2(eligible=subtotal)` cho kết quả khớp hoàn toàn với `v1`.
+- Giữ nguyên hành vi cũ: Điều kiện miễn phí giao hàng (`subtotal >= 990,000`) và công thức `total` vẫn tính trên `subtotal` đầy đủ; mình đã kiểm thử để chắc chắn khi `eligible = subtotal` thì `v2` cho kết quả giống hệt `v1`.
 
 ---
 
 ## 5. Giả định, thiết kế & cách sử dụng AI
 
 ### Giả định và quyết định thiết kế
-- Dùng phép chia nguyên (`// 100`) thay vì số thực để tránh sai số làm tròn dấu phẩy động.
-- Trong Python, `bool` kế thừa `int` nên `is_strict_int` loại trừ rõ `isinstance(value, bool)`.
-- `id` bắt buộc là chuỗi không rỗng; các trường dư trong JSON được bỏ qua; lỗi từng phần tử trả về `INVALID_INPUT` mà không làm dừng cả mảng.
-- Ở Bài 1, `seen_order_ids` ghi nhận `order_id` ngay lần gặp đầu tiên để các bản sao về sau luôn bị loại với lý do `DUPLICATE` đúng thứ tự ưu tiên.
-- `process_orders.py` đọc file bằng `utf-8-sig` (xử lý an toàn UTF-8 BOM nếu file xuất từ Excel) và nhận tùy chọn đường dẫn file CSV qua tham số dòng lệnh.
-- `v1.py` và `v2.py` được giữ độc lập hoàn toàn (không import module dùng chung) để đảm bảo chạy ổn định nếu hệ thống chấm chỉ copy từng file riêng lẻ.
+- Dùng phép chia nguyên (`// 100`) thay vì nhân số thực để tránh sai số làm tròn của `float`.
+- Trong Python, `bool` kế thừa từ `int` nên `is_strict_int` phải loại trừ rõ `isinstance(value, bool)`.
+- `id` bắt buộc là chuỗi không rỗng; các trường dư trong JSON được bỏ qua; khi một phần tử lỗi thì trả `INVALID_INPUT` riêng cho phần tử đó chứ không làm dừng cả mảng.
+- Ở Bài 1, `seen_order_ids` ghi nhận `order_id` ngay lần gặp đầu tiên để các dòng trùng lặp về sau luôn bị loại với lý do `DUPLICATE` đúng theo thứ tự ưu tiên.
+- `process_orders.py`, `v1.py` và `v2.py` đều đọc file bằng `utf-8-sig` (tránh lỗi BOM khi mở/xuất file từ Excel trên Windows); `process_orders.py` cũng nhận thêm đường dẫn CSV tùy chọn qua tham số dòng lệnh.
+- `v1.py` và `v2.py` được giữ độc lập hoàn toàn (không import module dùng chung) để hệ thống chấm có thể copy từng file riêng lẻ ra chạy mà không bị lỗi thiếu file.
 
 ### Giới hạn
-- `process_orders.py` dùng tỷ giá cố định `1 USD = 24,300 VND` và khử trùng lặp trên file CSV; ở hệ thống thực tế cần bảng tỷ giá theo ngày đặt hàng và ràng buộc unique ở tầng database.
-- `v1.py` và `v2.py` đọc toàn bộ mảng JSON vào RAM (`json.load`); nếu xử lý batch nhiều GB cần chuyển sang đọc luồng (NDJSON / streaming parser).
-- Theo đặc tả, `id` được giả định là duy nhất trong một batch; JSON sai cú pháp hoặc không phải mảng ở root sẽ báo lỗi parse thay vì trả `INVALID_INPUT` theo từng phần tử.
+- `process_orders.py` dùng tỷ giá cố định `1 USD = 24,300 VND` và khử trùng lặp trên file CSV; trong hệ thống thực tế cần tra tỷ giá theo ngày đặt hàng và ràng buộc unique ở tầng database.
+- `v1.py` và `v2.py` đọc cả mảng JSON vào RAM (`json.load`); nếu sau này xử lý file vài GB thì cần đổi sang đọc luồng (NDJSON / streaming parser).
+- Theo đặc tả, `id` được giả định là duy nhất trong một batch; nếu JSON sai cú pháp hoặc root không phải mảng thì chương trình báo lỗi parse thay vì trả `INVALID_INPUT` theo từng dòng.
 
 ### Sử dụng AI và kiểm tra
-- Dùng AI hỗ trợ dựng khung code Python, sinh thêm ca kiểm thử biên và rà soát tài liệu dựa trên yêu cầu đề bài.
-- Chủ động kiểm chứng các bẫy AI dễ bỏ sót (`bool` kế thừa `int` trong Python, dòng `40` `O012` phải gắn `DUPLICATE` trước `MISSING_AMOUNT`, `utf-8-sig` cho file có BOM), phát hiện và sửa lỗi tính nhẩm ở ca biên `subtotal=460,001` khi viết test, đồng thời đối chiếu 500 ca fuzz ngẫu nhiên bằng `Decimal` độc lập cùng cầu nối doanh thu từng đồng (`21,770,146` -> `9,738,900` VND).
+- Mình dùng AI để dựng khung code Python ban đầu, sinh thêm các ca kiểm thử biên và rà soát lại phần trình bày cho gọn.
+- Sau đó mình tự đối chiếu lại các chỗ AI dễ làm sót: chặn `bool` trong `is_strict_int`, kiểm tra dòng `40` (`O012`) phải ra `DUPLICATE` trước `MISSING_AMOUNT`, hỗ trợ `utf-8-sig` BOM, và sửa một lỗi tính nhẩm ở ca biên `subtotal=460,001` khi viết test.
+- Mình chạy kiểm chứng lại toàn bộ bằng `orders.csv`, `sample_v1.json`, `sample_v2.json`, đối chiếu 500 ca ngẫu nhiên bằng `Decimal` độc lập trong `test_b03.py` (`11/11` tests đạt) và kiểm tra bảng đối chiếu từng đồng từ `21,770,146` về `9,738,900` VND.

@@ -15,17 +15,15 @@ VOUCHER_CAP = 74_000
 
 
 def is_strict_int(value: Any) -> bool:
-    # Return True only for int values, explicitly excluding bool.
+    # bool subclasses int in Python, so reject it explicitly
     return isinstance(value, int) and not isinstance(value, bool)
 
 
 def is_strict_bool(value: Any) -> bool:
-    # Return True only for bool values.
     return isinstance(value, bool)
 
 
 def solve(item: Any) -> dict[str, Any]:
-    # Compute checkout pricing for one order object under v1 rules.
     if not isinstance(item, dict):
         return {"id": None, "error": "INVALID_INPUT"}
 
